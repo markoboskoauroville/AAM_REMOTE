@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- three faders, copper -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF65594B" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M36,32 V76 M54,32 V76 M72,32 V76" />
+    <path android:fillColor="#FFE9853B"
+        android:pathData="M29,58 h14 v8 h-14 z M47,38 h14 v8 h-14 z M65,50 h14 v8 h-14 z" />
+</vector>

@@ -1,0 +1,44 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "no signing key"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          echo "DEBUG_KEYSTORE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          AAM_TS_HOST: ${{ secrets.AAM_TS_HOST }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(grep '^appVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          if gh release view "v$N" >/dev/null 2>&1; then gh release upload "v$N" "$APK" --clobber
+          else gh release create "v$N" "$APK" --target "$GITHUB_SHA" --latest --title "v$N" --notes "v$N"; fi
