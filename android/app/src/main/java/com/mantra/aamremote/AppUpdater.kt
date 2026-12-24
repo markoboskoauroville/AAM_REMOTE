@@ -146,7 +146,8 @@ object AppUpdater {
 
     private fun look(c: Context, byTouch: Boolean) {
         if (byTouch) say(c, "checking…")
-        val h = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
+        // ?t= : GitHub's cache gives the first reader after a release the OLD answer; its own address gets past it
+        val h = URL("https://api.github.com/repos/$REPO/releases/latest?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
         h.connectTimeout = 8000; h.readTimeout = 8000
         h.setRequestProperty("Accept", "application/vnd.github+json")
         if (h.responseCode != 200) throw Exception("release info ${h.responseCode}")
