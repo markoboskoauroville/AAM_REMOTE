@@ -17,12 +17,14 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.InetSocketAddress
@@ -39,6 +41,8 @@ private const val TAG = "AAM"
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var waiting: TextView
+    private lateinit var top: TextView        // the version while there is no page
+    @Volatile private var shownText = ""
     private val ui = Handler(Looper.getMainLooper())
     private val pool = Executors.newFixedThreadPool(32)
     private var nsd: NsdManager? = null
@@ -57,10 +61,12 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             setBackgroundColor(Color.rgb(0x17, 0x14, 0x11))
             visibility = View.INVISIBLE
+            addJavascriptInterface(Shell(), "Shell")
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(v: WebView, url: String) {
                     if (open == null || !url.startsWith(open!!)) return
                     waiting.visibility = View.GONE
+                    top.visibility = View.GONE    // the page carries the number in its own top line
                     visibility = View.VISIBLE
                     Log.i(TAG, "page shown $url")
                 }
@@ -75,16 +81,27 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(0xe9, 0x85, 0x3b))
             gravity = Gravity.CENTER
         }
+        top = AppUpdater.label(this).apply { textSize = 16f; setTextColor(Color.rgb(0xe9, 0x85, 0x3b)) }
+        AppUpdater.listen(this) { shownText = it; web.evaluateJavascript("window.appVersion && appVersion(${JSONObject.quote(it)})", null) }
         val root = FrameLayout(this).apply {
             fitsSystemWindows = true    // targetSdk 35 draws edge to edge: keep the page off the bars
             addView(web)
             addView(waiting)
+            addView(top, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         }
         setContentView(root)
         AppUpdater.checkAtStart(this)
     }
 
     override fun onResume() { super.onResume(); AppUpdater.resume(this) }
+    override fun onPause() { AppUpdater.pause(); super.onPause() }
+    override fun onUserInteraction() { super.onUserInteraction(); AppUpdater.touched() }
+
+    /** What the page may ask of the app: the version at the top, and a touch on it. */
+    inner class Shell {
+        @JavascriptInterface fun version(): String = shownText.ifEmpty { "v${AppUpdater.current(this@MainActivity)}" }
+        @JavascriptInterface fun check() { ui.post { AppUpdater.check(this@MainActivity, true) } }
+    }
 
     override fun onStart() {
         super.onStart()
@@ -128,6 +145,7 @@ class MainActivity : Activity() {
         failures = 0
         web.visibility = View.INVISIBLE
         waiting.visibility = View.VISIBLE
+        top.visibility = View.VISIBLE
         stopNsd()
         if (running) look()
     }
