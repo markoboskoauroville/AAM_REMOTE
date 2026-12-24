@@ -41,7 +41,7 @@ private const val TAG = "AAM"
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var waiting: TextView
-    private lateinit var top: TextView        // the version while there is no page
+    private lateinit var number: TextView        // the version while there is no page
     @Volatile private var shownText = ""
     private val ui = Handler(Looper.getMainLooper())
     private val pool = Executors.newFixedThreadPool(32)
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
                 override fun onPageFinished(v: WebView, url: String) {
                     if (open == null || !url.startsWith(open!!)) return
                     waiting.visibility = View.GONE
-                    top.visibility = View.GONE    // the page carries the number in its own top line
+                    number.visibility = View.GONE    // the page carries the number in its own top line
                     visibility = View.VISIBLE
                     Log.i(TAG, "page shown $url")
                 }
@@ -81,13 +81,13 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(0xe9, 0x85, 0x3b))
             gravity = Gravity.CENTER
         }
-        top = AppUpdater.label(this).apply { textSize = 16f; setTextColor(Color.rgb(0xe9, 0x85, 0x3b)) }
+        number = AppUpdater.label(this).apply { textSize = 16f; setTextColor(Color.rgb(0xe9, 0x85, 0x3b)) }
         AppUpdater.listen(this) { shownText = it; web.evaluateJavascript("window.appVersion && appVersion(${JSONObject.quote(it)})", null) }
         val root = FrameLayout(this).apply {
             fitsSystemWindows = true    // targetSdk 35 draws edge to edge: keep the page off the bars
             addView(web)
             addView(waiting)
-            addView(top, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+            addView(number, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         }
         setContentView(root)
         AppUpdater.checkAtStart(this)
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         failures = 0
         web.visibility = View.INVISIBLE
         waiting.visibility = View.VISIBLE
-        top.visibility = View.VISIBLE
+        number.visibility = View.VISIBLE
         stopNsd()
         if (running) look()
     }
