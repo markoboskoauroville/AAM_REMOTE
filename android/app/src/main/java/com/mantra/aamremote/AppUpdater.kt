@@ -152,7 +152,7 @@ object AppUpdater {
         if (h.responseCode != 200) throw Exception("release info ${h.responseCode}")
         val j = JSONObject(h.inputStream.bufferedReader().readText())
         val v = j.optString("tag_name").filter { it.isDigit() }.toLongOrNull() ?: 0L
-        if (v <= current(c)) { say(c, if (byTouch) "up to date" else "", 6000); return }
+        if (v <= current(c)) { if (byTouch) say(c, "up to date", 6000); return }
         val assets = j.getJSONArray("assets")
         val o = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk") }
             ?: throw Exception("v$v has no APK")
